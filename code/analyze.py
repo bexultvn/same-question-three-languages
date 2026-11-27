@@ -2,7 +2,11 @@
 """
 Same Question, Three Languages: scoring and analysis.
 
-  python3 analyze.py raw_responses.jsonl UNT_dataset_v1.jsonl OUT_DIR
+  python3 analyze.py raw_responses.jsonl UNT_dataset_v1.jsonl OUT_DIR [EXCLUDE_IDS]
+
+EXCLUDE_IDS (optional): comma-separated item IDs for an exclusion sensitivity analysis,
+e.g. "K067". By default no item is excluded and all 200 items are scored with the
+answer key recorded in the dataset.
 
 Writes:
   OUT_DIR/scored_calls.csv     one row per model call (letter, correct, explanation language)
@@ -25,7 +29,7 @@ LANG_NAME = {"kk": "Kazakh", "ru": "Russian", "en": "English"}
 MODEL_NAME = {"gpt": "GPT-6.1 Sol", "claude": "Claude Sonnet 5.5", "gemini": "Gemini 3.1 Pro",
               "qwen": "Qwen 3.7 Plus", "deepseek": "DeepSeek V4 Pro"}
 MODELS = ["gpt", "gemini", "claude", "deepseek", "qwen"]
-DEBATABLE = {"K067"}                        # key defensible but disputed by all models
+EXCLUDE_ITEMS = {x.strip() for x in sys.argv[4].split(",") if x.strip()} if len(sys.argv) > 4 else set()
 
 rows = [json.loads(l) for l in open(RAW, encoding="utf-8") if l.strip()]
 data = {(d["item_id"], d["lang"]): d for d in (json.loads(l) for l in open(DATA, encoding="utf-8"))}
@@ -140,8 +144,8 @@ def boot_gap(X, a, b):
 def scope(df, name):
     if name == "All":
         return df
-    if name == "All without K067":
-        return df[~df["item_id"].isin(DEBATABLE)]
+    if name == "All without excluded items":
+        return df[~df["item_id"].isin(EXCLUDE_ITEMS)]
     return df[df["group"] == name]
 
 SCOPES = ["Math", "Kazakhstan", "All"]
@@ -149,7 +153,7 @@ SCOPES = ["Math", "Kazakhstan", "All"]
 # ------------------------------------------------------------- 1. accuracy
 acc_rows = []
 for m in MODELS:
-    for sc in SCOPES + ["All without K067"]:
+    for sc in SCOPES + (["All without excluded items"] if EXCLUDE_ITEMS else []):
         for l in LANGS:
             d = scope(I[(I.model == m) & (I.lang == l)], sc)
             k, n = d["correct"].sum(), len(d); lo, hi = wilson(k, n)
@@ -296,8 +300,7 @@ hard = I.groupby(["item_id", "group"]).correct.apply(lambda s: int((1 - s).sum()
 hard = hard.sort_values("Wrong cells (of 15)", ascending=False)
 hard["Question (English)"] = [data[(i, "en")]["question"][:200] for i in hard.item_id]
 hard["Key"] = [data[(i, "en")]["answer"] for i in hard.item_id]
-hard["Note"] = ["Key defensible (textbook) but all five models chose 'first metal'; reported with and without"
-                if i in DEBATABLE else "" for i in hard.item_id]
+hard["Note"] = ["excluded in sensitivity analysis" if i in EXCLUDE_ITEMS else "" for i in hard.item_id]
 HARD = hard[hard["Wrong cells (of 15)"] >= 4].rename(columns={"item_id": "Item", "group": "Group"})
 
 # ------------------------------------------------------------- 8. manual fidelity check sample (20% of kk/ru-labelled answers)

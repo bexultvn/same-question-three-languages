@@ -19,4 +19,4 @@ assert all(r.get('letter') in 'ABCD' for r in raw)
 keymap={(x['item_id'],x['lang']):x['answer'] for x in data}
 assert all(r['answer']==keymap[r['item_id'],r['lang']] for r in raw)
 print('PASS: 200 items x 3 languages, 6048 unique model calls; keys match unmodified original dataset.')
-print('WARNING: original K067 uses answer A; the original workbook and paper reflect D. See docs/K067_DECISION.md.')
+print('Answer key: as recorded in data/UNT_dataset_v1.jsonl (K067 = A; see docs/K067_DECISION.md).')

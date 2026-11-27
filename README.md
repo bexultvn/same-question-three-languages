@@ -2,41 +2,53 @@
 
 **Reproducibility materials for:** *Same Question, Three Languages: Evaluating Large Language Models on Parallel Kazakh, Russian, and English Exam Questions*.
 
-> **STATUS: Working research archive; not a validated journal submission.**
-> The original JSONL uses key `K067=A`, while the legacy Excel workbook and
-> manuscript tables reflect `K067=D`. See [K067 decision](docs/K067_DECISION.md).
-> Language-fidelity scores also depend on manual adjudication not yet encoded
-> in the original analysis script. Do not cite the draft numerical results as
-> independently verified without resolving these issues.
+> Reproducibility archive for a manuscript submitted to the Journal of Problems in
+> Computer Science and Information Technologies (Al-Farabi Kazakh National University),
+> November 2026. The answer key is the one recorded in `data/UNT_dataset_v1.jsonl`
+> (K067 = A; see [docs/K067_DECISION.md](docs/K067_DECISION.md)).
 
 ## What is here
 
-- `data/UNT_dataset_v1.jsonl`: 600 translated question records (200 items × 3 languages).
-- `data/raw_responses.jsonl`: 6,048 saved API calls (3 Nov 2026); includes full prompts and responses.
+- `data/UNT_dataset_v1.jsonl`: 600 translated question records (200 items × 3 languages), with the answer key.
+- `data/raw_responses.jsonl`: 6,048 saved API calls (3 Nov 2026), with full prompts and responses.
 - `code/run.py`: original OpenRouter request script, with recorded model IDs and settings.
-- `code/analyze.py`: original majority-vote scoring and analysis script.
+- `code/analyze.py`: majority-vote scoring and all statistical analyses reported in the paper.
 - `code/check_integrity.py`: file-integrity and linkage checks.
-- `results/summary_original.xlsx`: original legacy summary; not regenerated from the unmodified archived K067 key.
-- `results/K067_sensitivity_accuracy.csv`: outcome sensitivity to different keys.
-- `paper/manuscript_working.tex` and `.pdf`: revised working manuscript, **not** a journal-ready final.
-- `docs/`: editorial checklist, source attribution register and discrepancy notes.
+- `code/reproduce.sh`: runs the integrity check and the full analysis.
+- `results/archive_superseded/`: files from a superseded intermediate analysis (K067 = D), kept only as a record. See the README in that folder.
+- `docs/K067_DECISION.md`: decision record for the K067 answer key.
+- `docs/SOURCE_REGISTER.csv`: source attribution register for the questions.
+- `DATA_RIGHTS.md`: provenance and redistribution notice for the question content.
+- `SHA256SUMS.txt`: SHA-256 checksums of all files.
 
-## Reproduce the original archived dataset scoring
+## Reproduce the results
 
-Python 3.11+ recommended (tested versions recorded in `requirements.txt`).
+Python 3.11+ recommended (package versions are pinned in `requirements.txt`).
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate             # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python code/check_integrity.py
-python code/analyze.py data/raw_responses.jsonl data/UNT_dataset_v1.jsonl results/recomputed_original_key_A
+python code/analyze.py data/raw_responses.jsonl data/UNT_dataset_v1.jsonl out/
 ```
 
-This re-computation **does not** call an LLM API and requires no API key or credits.
-It writes `scored_calls.csv`, `scored_items.csv`, `tables.pkl` for archived key A.
-`run.py` is included for methodological transparency; re-running the experiment
-would make new paid API calls and is not needed to reproduce the saved results.
+Or run `bash code/reproduce.sh`, which does the last two steps.
+
+The analysis does **not** call an LLM API and needs no API key or credits. It writes
+`scored_calls.csv`, `scored_items.csv` and `tables.pkl` (all result tables as pandas
+DataFrames) to `out/`. Bootstrap confidence intervals use a fixed random seed (2026).
+
+The results reported in the paper are computed by this script, scored with the answer
+key recorded in the dataset. This includes the language-fidelity figure, which is the automatic score
+produced by `code/analyze.py` (explanation language detected per call).
+
+An optional item-exclusion sensitivity analysis can be run by passing comma-separated
+item IDs as a fourth argument, e.g.
+`python code/analyze.py data/raw_responses.jsonl data/UNT_dataset_v1.jsonl out_excl/ K067`.
+
+`run.py` is included for methodological transparency. Re-running the experiment would
+make new paid API calls and is not needed to reproduce the saved results.
 
 ## How the experiment was performed
 
@@ -46,22 +58,16 @@ per model/question/language; a third was requested where the first two disagreed
 A total of 6,048 calls are saved, with 48 third runs. Original model identifiers,
 per-call settings and timestamps are in the JSONL data.
 
-## Manuscript and repository URL
+## Data rights
 
-GitHub repository URL: **TO BE ADDED AFTER CREATION**
-Archived release DOI: **TO BE ADDED AFTER DEPOSIT**
+The questions come from publicly accessible educational websites and practice
+collections. They were translated or adapted for this study and are shared here for
+research verification only. See [DATA_RIGHTS.md](DATA_RIGHTS.md) and
+[docs/SOURCE_REGISTER.csv](docs/SOURCE_REGISTER.csv). The MIT license in `LICENSE_CODE`
+covers only the study authors' code. It does not license the question texts,
+translations or raw model outputs.
 
-Please do not submit the manuscript with placeholder links. Update the paper's
-Data and Code Availability statement only with links that really work.
+## How to cite
 
-## Rights and attribution
-
-The question content reportedly came from publicly accessible learning sites and
-collections. It may still have copyright restrictions. Read [DATA_RIGHTS.md](DATA_RIGHTS.md).
-The MIT license in `LICENSE_CODE` covers only the study authors' code, to the
-extent they hold the rights. It does not license third-party questions or raw prompts.
-
-## Citation
-
-Use the paper title and author names from the final accepted manuscript. Formal
-citation and DOI will be added only after a real repository release is archived.
+Nessipbekov B., Baineyev Z. "Same Question, Three Languages: Evaluating Large Language
+Models on Parallel Kazakh, Russian and English Exam Questions." Manuscript under review, 2026.

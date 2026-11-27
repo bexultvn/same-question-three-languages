@@ -13,5 +13,4 @@ venv/
 *.out
 *.toc
 *.synctex.gz
-results/recomputed_original_key_A/
 out/
